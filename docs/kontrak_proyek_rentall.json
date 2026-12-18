@@ -1,0 +1,1724 @@
+{
+  "plan": {
+    "identitas": {
+      "kelompok": "Kelompok DriveX RentAll",
+      "kelas": "MI 3A",
+      "dosen": "Muhammad Reza Redo Islami, S.Kom., M.T.I.",
+      "judulWeb": "DriveX RentAll Enterprise — Sistem Penyewaan Mobil, Motor, dan Smartphone",
+      "deskripsiWeb": "Aplikasi web kelas enterprise untuk pengelolaan penyewaan mobil, motor, dan smartphone secara daring lengkap dengan kontrol hak akses bertingkat, transaksi atomik, jejak audit berantai, analitik, dan asisten kecerdasan buatan.",
+      "tujuanWeb": "Menyediakan platform sewa multi-cabang yang aman, bebas bentrok jadwal, terdokumentasi rapi, serta menerapkan logika bisnis langsung di dalam basis data MariaDB.",
+      "pengguna": "Pelanggan, Operator Cabang, Manajer Cabang, dan Super Administrator",
+      "versi": "awal",
+      "tempat": "Bandar Lampung",
+      "tanggal": "2026-12-18",
+      "anggota": [
+        {
+          "nama": "Rendy Dwi Prayoga",
+          "nim": "23753001"
+        },
+        {
+          "nama": "Anggota 1 (Isi Nama)",
+          "nim": "23753002"
+        },
+        {
+          "nama": "Anggota 2 (Isi Nama)",
+          "nim": "23753003"
+        }
+      ]
+    },
+    "rancangan": {
+      "halaman": [
+        {
+          "nama": "Beranda (index.php)",
+          "fungsi": "Halaman utama pencarian cepat unit, kategori unggulan, promo, dan ulasan pelanggan",
+          "peran": "Publik, Semua Peran"
+        },
+        {
+          "nama": "Katalog Sewa (catalog.php)",
+          "fungsi": "Daftar unit dengan filter dinamis, paginasi server, pencarian FULLTEXT, dan AI semantik",
+          "peran": "Publik, Semua Peran"
+        },
+        {
+          "nama": "Detail & Booking (detail.php)",
+          "fungsi": "Kalkulator sewa, cek ketersediaan, penahanan stok 15 menit, cuaca cabang, dan submit booking",
+          "peran": "Publik (lihat), Pelanggan+ (pesan)"
+        },
+        {
+          "nama": "Booking Saya (my-bookings.php)",
+          "fungsi": "Daftar pesanan, simulasi webhook bayar, pembatalan, lampiran versi, diskusi @mention, dan ulasan",
+          "peran": "Pelanggan+"
+        },
+        {
+          "nama": "Faktur Cetak (invoice.php)",
+          "fungsi": "Cetak faktur penyewaan dengan rincian item dan kode verifikasi keabsahan SHA-256",
+          "peran": "Pemilik Booking, Staf"
+        },
+        {
+          "nama": "Profil & Keamanan (profile.php)",
+          "fungsi": "Kelola PII terenkripsi, 2FA, sesi perangkat tepercaya, OAuth, API key, notifikasi, dan ekspor data",
+          "peran": "Semua Pengguna Login"
+        },
+        {
+          "nama": "Asisten AI (assistant.php)",
+          "fungsi": "Tanya jawab kontekstual, Text-to-SQL aman, pencarian vektor kosinus, dan ringkasan booking",
+          "peran": "Semua Pengguna Login"
+        },
+        {
+          "nama": "Dokumentasi API (api-docs.php)",
+          "fungsi": "Dokumentasi interaktif endpoint REST v1, v2, webhook pembayaran, dan health check",
+          "peran": "Publik, Pengembang"
+        },
+        {
+          "nama": "Masuk & Daftar (login.php, register.php)",
+          "fungsi": "Autentikasi email/username, lockout, magic link, OAuth, verifikasi email, dan reset kata sandi",
+          "peran": "Publik"
+        },
+        {
+          "nama": "Admin Dashboard (admin/index.php)",
+          "fungsi": "Ringkasan KPI, grafik pendapatan kategori, dan booking terbaru dari SQL View",
+          "peran": "Operator, Manajer, Superadmin"
+        },
+        {
+          "nama": "Admin Unit & Impor (admin/units.php)",
+          "fungsi": "CRUD unit, soft delete/pulihkan, riwayat versi master, impor CSV, ekspor CSV/JSON",
+          "peran": "Manajer, Superadmin"
+        },
+        {
+          "nama": "Admin Booking & Periode (admin/bookings.php)",
+          "fungsi": "Alur status, persetujuan bertingkat SoD, retur sebagian, batch terlambat, dan kunci periode",
+          "peran": "Operator, Manajer, Superadmin"
+        },
+        {
+          "nama": "Admin Laporan & Audit (admin/reports.php, audit.php)",
+          "fungsi": "Perbandingan periode, tabel silang, window function, grafik, verifikasi hash chain, dan arsip log",
+          "peran": "Manajer, Superadmin"
+        },
+        {
+          "nama": "Admin RBAC, AI & Ops (admin/rbac.php, ai_center.php, operations.php)",
+          "fungsi": "Dual-control peran, tinjauan akses, evaluasi 20 kasus AI, kuota, outbox, dan health DB",
+          "peran": "Superadmin"
+        }
+      ],
+      "tabel": [
+        {
+          "nama": "users",
+          "deskripsi": "Data akun pengguna, hash bcrypt, status lockout, 2FA, dan KTP/SIM terenkripsi AES-256",
+          "kolom": "id, username, email, password_hash, ktp_encrypted, account_status"
+        },
+        {
+          "nama": "organizations",
+          "deskripsi": "Tabel isolasi multi-organisasi / cabang untuk pemisahan data antar-tenant",
+          "kolom": "id, code, name, city, is_active"
+        },
+        {
+          "nama": "roles & permissions",
+          "deskripsi": "Definisi peran bertingkat (parent_role_id) dan daftar izin granular sistem",
+          "kolom": "id, code, name, parent_role_id, module"
+        },
+        {
+          "nama": "user_roles & role_change_requests",
+          "deskripsi": "Penetapan peran pengguna (termasuk hak sementara) dan pengajuan persetujuan ganda",
+          "kolom": "user_id, role_id, expires_at, requested_by, approved_by"
+        },
+        {
+          "nama": "user_sessions & login_history",
+          "deskripsi": "Pelacakan sesi aktif, perangkat tepercaya, dan riwayat setiap percobaan masuk",
+          "kolom": "user_id, session_token_hash, is_trusted, ip_address, success"
+        },
+        {
+          "nama": "rental_items & item_specifications",
+          "deskripsi": "Master unit sewa dengan indeks FULLTEXT, soft delete, versi, dan spesifikasi detail",
+          "kolom": "id, category_id, daily_price, stock_qty, deleted_at, version_no"
+        },
+        {
+          "nama": "categories, brands, locations",
+          "deskripsi": "Data acuan kategori hierarkis (parent_id), merek, dan cabang operasional",
+          "kolom": "id, parent_id, name, slug, city, organization_id"
+        },
+        {
+          "nama": "promos & currency_rates",
+          "deskripsi": "Aturan diskon/kuota promosi serta kurs mata uang berlaku per rentang tanggal",
+          "kolom": "code, discount_type, max_usage, currency_code, rate_to_idr"
+        },
+        {
+          "nama": "bookings & booking_items",
+          "deskripsi": "Kepala transaksi penyewaan (idempoten) beserta baris rincian unit dan layanan tambahan",
+          "kolom": "id, booking_code, user_id, total_price, approval_status, idempotency_key"
+        },
+        {
+          "nama": "inventory_mutations & stock_holds",
+          "deskripsi": "Buku besar mutasi stok dan penahanan stok sementara berbatas waktu",
+          "kolom": "item_id, ref_type, qty_delta, balance_after, expires_at"
+        },
+        {
+          "nama": "payments & webhook_events",
+          "deskripsi": "Catatan pembayaran dan log event webhook bertanda tangan HMAC idempoten",
+          "kolom": "booking_id, payment_status, event_id, signature"
+        },
+        {
+          "nama": "accounting_periods & booking_approvals",
+          "deskripsi": "Penguncian periode akuntansi di level trigger DB dan persetujuan bertingkat SoD",
+          "kolom": "period_ym, is_closed, booking_id, level_no, approver_id"
+        },
+        {
+          "nama": "audit_logs & audit_logs_archive",
+          "deskripsi": "Jejak audit immutable berantai SHA-256 (append-only) dan tabel arsip log lama",
+          "kolom": "table_name, record_id, action, prev_hash, row_hash"
+        },
+        {
+          "nama": "telemetry_logs",
+          "deskripsi": "Tabel log performa 50.000+ baris terpartisi RANGE COLUMNS per semester",
+          "kolom": "id, event_type, item_id, duration_ms, created_at"
+        },
+        {
+          "nama": "ai_call_logs & item_embeddings",
+          "deskripsi": "Log pemanggilan AI tersamarkan, estimasi biaya token, dan vektor TF-IDF kosinus",
+          "kolom": "user_id, prompt_masked, estimated_cost_idr, vector_json"
+        },
+        {
+          "nama": "api_keys, webhook_deliveries, email_outbox",
+          "deskripsi": "Kunci API ter-hash, pengiriman webhook keluar dengan backoff, dan outbox email",
+          "kolom": "key_hash, subscription_id, status, recipient_email"
+        }
+      ]
+    },
+    "fitur": {
+      "10": {
+        "on": true,
+        "owner": 0,
+        "minggu": 14,
+        "catatan": "Dibangun pada modul login DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "11": {
+        "on": true,
+        "owner": 2,
+        "minggu": 11,
+        "catatan": ""
+      },
+      "12": {
+        "on": true,
+        "owner": 0,
+        "minggu": 11,
+        "catatan": ""
+      },
+      "13": {
+        "on": true,
+        "owner": 1,
+        "minggu": 11,
+        "catatan": ""
+      },
+      "14": {
+        "on": true,
+        "owner": 2,
+        "minggu": 10,
+        "catatan": ""
+      },
+      "15": {
+        "on": true,
+        "owner": 0,
+        "minggu": 11,
+        "catatan": ""
+      },
+      "16": {
+        "on": true,
+        "owner": 1,
+        "minggu": 11,
+        "catatan": ""
+      },
+      "17": {
+        "on": true,
+        "owner": 1,
+        "minggu": 12,
+        "catatan": "Dibangun pada modul hak DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "18": {
+        "on": true,
+        "owner": 2,
+        "minggu": 12,
+        "catatan": "Dibangun pada modul hak DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "19": {
+        "on": true,
+        "owner": 0,
+        "minggu": 13,
+        "catatan": "Dibangun pada modul hak DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "20": {
+        "on": true,
+        "owner": 2,
+        "minggu": 14,
+        "catatan": ""
+      },
+      "21": {
+        "on": true,
+        "owner": 1,
+        "minggu": 14,
+        "catatan": "Dibangun pada modul hak DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "22": {
+        "on": true,
+        "owner": 0,
+        "minggu": 13,
+        "catatan": ""
+      },
+      "23": {
+        "on": true,
+        "owner": 1,
+        "minggu": 10,
+        "catatan": ""
+      },
+      "24": {
+        "on": true,
+        "owner": 1,
+        "minggu": 10,
+        "catatan": ""
+      },
+      "25": {
+        "on": true,
+        "owner": 2,
+        "minggu": 10,
+        "catatan": ""
+      },
+      "26": {
+        "on": true,
+        "owner": 0,
+        "minggu": 10,
+        "catatan": ""
+      },
+      "27": {
+        "on": true,
+        "owner": 1,
+        "minggu": 10,
+        "catatan": ""
+      },
+      "28": {
+        "on": true,
+        "owner": 2,
+        "minggu": 10,
+        "catatan": "Dibangun pada modul master DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "29": {
+        "on": true,
+        "owner": 2,
+        "minggu": 10,
+        "catatan": ""
+      },
+      "30": {
+        "on": true,
+        "owner": 2,
+        "minggu": 10,
+        "catatan": ""
+      },
+      "31": {
+        "on": true,
+        "owner": 0,
+        "minggu": 11,
+        "catatan": ""
+      },
+      "32": {
+        "on": true,
+        "owner": 0,
+        "minggu": 12,
+        "catatan": "Dibangun pada modul master DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "33": {
+        "on": true,
+        "owner": 1,
+        "minggu": 12,
+        "catatan": "Dibangun pada modul master DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "34": {
+        "on": true,
+        "owner": 2,
+        "minggu": 11,
+        "catatan": "Dibangun pada modul transaksi DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "35": {
+        "on": true,
+        "owner": 1,
+        "minggu": 11,
+        "catatan": ""
+      },
+      "36": {
+        "on": true,
+        "owner": 2,
+        "minggu": 11,
+        "catatan": ""
+      },
+      "37": {
+        "on": true,
+        "owner": 0,
+        "minggu": 12,
+        "catatan": "Dibangun pada modul transaksi DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "38": {
+        "on": true,
+        "owner": 1,
+        "minggu": 13,
+        "catatan": "Dibangun pada modul transaksi DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "39": {
+        "on": true,
+        "owner": 2,
+        "minggu": 14,
+        "catatan": "Dibangun pada modul transaksi DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "40": {
+        "on": true,
+        "owner": 0,
+        "minggu": 13,
+        "catatan": "Dibangun pada modul transaksi DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "41": {
+        "on": true,
+        "owner": 1,
+        "minggu": 13,
+        "catatan": "Dibangun pada modul transaksi DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "42": {
+        "on": true,
+        "owner": 0,
+        "minggu": 12,
+        "catatan": ""
+      },
+      "43": {
+        "on": true,
+        "owner": 1,
+        "minggu": 15,
+        "catatan": ""
+      },
+      "44": {
+        "on": true,
+        "owner": 2,
+        "minggu": 15,
+        "catatan": "Dibangun pada modul transaksi DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "45": {
+        "on": true,
+        "owner": 2,
+        "minggu": 12,
+        "catatan": ""
+      },
+      "46": {
+        "on": true,
+        "owner": 0,
+        "minggu": 12,
+        "catatan": ""
+      },
+      "47": {
+        "on": true,
+        "owner": 1,
+        "minggu": 12,
+        "catatan": ""
+      },
+      "48": {
+        "on": true,
+        "owner": 0,
+        "minggu": 14,
+        "catatan": "Dibangun pada modul laporan DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "49": {
+        "on": true,
+        "owner": 1,
+        "minggu": 13,
+        "catatan": "Dibangun pada modul laporan DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "50": {
+        "on": true,
+        "owner": 2,
+        "minggu": 15,
+        "catatan": "Dibangun pada modul laporan DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "51": {
+        "on": true,
+        "owner": 2,
+        "minggu": 13,
+        "catatan": ""
+      },
+      "52": {
+        "on": true,
+        "owner": 0,
+        "minggu": 14,
+        "catatan": ""
+      },
+      "53": {
+        "on": true,
+        "owner": 0,
+        "minggu": 14,
+        "catatan": ""
+      },
+      "54": {
+        "on": true,
+        "owner": 1,
+        "minggu": 11,
+        "catatan": ""
+      },
+      "55": {
+        "on": true,
+        "owner": 0,
+        "minggu": 12,
+        "catatan": "Dibangun pada modul audit DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "56": {
+        "on": true,
+        "owner": 2,
+        "minggu": 11,
+        "catatan": ""
+      },
+      "57": {
+        "on": true,
+        "owner": 0,
+        "minggu": 11,
+        "catatan": ""
+      },
+      "58": {
+        "on": true,
+        "owner": 1,
+        "minggu": 15,
+        "catatan": "Dibangun pada modul audit DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "59": {
+        "on": true,
+        "owner": 1,
+        "minggu": 13,
+        "catatan": ""
+      },
+      "60": {
+        "on": true,
+        "owner": 2,
+        "minggu": 15,
+        "catatan": "Dibangun pada modul audit DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "61": {
+        "on": true,
+        "owner": 2,
+        "minggu": 14,
+        "catatan": ""
+      },
+      "62": {
+        "on": true,
+        "owner": 0,
+        "minggu": 15,
+        "catatan": ""
+      },
+      "63": {
+        "on": true,
+        "owner": 1,
+        "minggu": 12,
+        "catatan": ""
+      },
+      "64": {
+        "on": true,
+        "owner": 0,
+        "minggu": 12,
+        "catatan": "Dibangun pada modul logika DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "65": {
+        "on": true,
+        "owner": 1,
+        "minggu": 13,
+        "catatan": "Dibangun pada modul logika DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "66": {
+        "on": true,
+        "owner": 2,
+        "minggu": 14,
+        "catatan": "Dibangun pada modul logika DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "67": {
+        "on": true,
+        "owner": 2,
+        "minggu": 12,
+        "catatan": ""
+      },
+      "68": {
+        "on": true,
+        "owner": 0,
+        "minggu": 15,
+        "catatan": "Dibangun pada modul logika DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "69": {
+        "on": true,
+        "owner": 1,
+        "minggu": 14,
+        "catatan": "Dibangun pada modul logika DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "70": {
+        "on": true,
+        "owner": 0,
+        "minggu": 11,
+        "catatan": ""
+      },
+      "71": {
+        "on": true,
+        "owner": 1,
+        "minggu": 14,
+        "catatan": ""
+      },
+      "72": {
+        "on": true,
+        "owner": 2,
+        "minggu": 12,
+        "catatan": ""
+      },
+      "73": {
+        "on": true,
+        "owner": 2,
+        "minggu": 13,
+        "catatan": "Dibangun pada modul kinerja DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "74": {
+        "on": true,
+        "owner": 0,
+        "minggu": 14,
+        "catatan": ""
+      },
+      "75": {
+        "on": true,
+        "owner": 0,
+        "minggu": 14,
+        "catatan": "Dibangun pada modul kinerja DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "76": {
+        "on": true,
+        "owner": 1,
+        "minggu": 15,
+        "catatan": "Dibangun pada modul kinerja DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "77": {
+        "on": true,
+        "owner": 2,
+        "minggu": 14,
+        "catatan": "Dibangun pada modul kinerja DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "78": {
+        "on": true,
+        "owner": 1,
+        "minggu": 15,
+        "catatan": ""
+      },
+      "79": {
+        "on": true,
+        "owner": 2,
+        "minggu": 16,
+        "catatan": ""
+      },
+      "80": {
+        "on": true,
+        "owner": 1,
+        "minggu": 15,
+        "catatan": ""
+      },
+      "81": {
+        "on": true,
+        "owner": 0,
+        "minggu": 15,
+        "catatan": ""
+      },
+      "82": {
+        "on": true,
+        "owner": 1,
+        "minggu": 10,
+        "catatan": ""
+      },
+      "83": {
+        "on": true,
+        "owner": 0,
+        "minggu": 11,
+        "catatan": "Dibangun pada modul login DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "84": {
+        "on": true,
+        "owner": 2,
+        "minggu": 12,
+        "catatan": ""
+      },
+      "85": {
+        "on": true,
+        "owner": 0,
+        "minggu": 12,
+        "catatan": ""
+      },
+      "86": {
+        "on": true,
+        "owner": 1,
+        "minggu": 13,
+        "catatan": "Dibangun pada modul login DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "87": {
+        "on": true,
+        "owner": 1,
+        "minggu": 13,
+        "catatan": ""
+      },
+      "88": {
+        "on": true,
+        "owner": 2,
+        "minggu": 15,
+        "catatan": ""
+      },
+      "89": {
+        "on": true,
+        "owner": 0,
+        "minggu": 11,
+        "catatan": ""
+      },
+      "90": {
+        "on": true,
+        "owner": 2,
+        "minggu": 13,
+        "catatan": "Dibangun pada modul hak DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "91": {
+        "on": true,
+        "owner": 1,
+        "minggu": 14,
+        "catatan": ""
+      },
+      "92": {
+        "on": true,
+        "owner": 0,
+        "minggu": 13,
+        "catatan": "Dibangun pada modul hak DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "93": {
+        "on": true,
+        "owner": 1,
+        "minggu": 12,
+        "catatan": "Dibangun pada modul master DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "94": {
+        "on": true,
+        "owner": 2,
+        "minggu": 12,
+        "catatan": "Dibangun pada modul master DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "95": {
+        "on": true,
+        "owner": 0,
+        "minggu": 13,
+        "catatan": "Dibangun pada modul master DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "96": {
+        "on": true,
+        "owner": 2,
+        "minggu": 12,
+        "catatan": ""
+      },
+      "97": {
+        "on": true,
+        "owner": 2,
+        "minggu": 12,
+        "catatan": ""
+      },
+      "98": {
+        "on": true,
+        "owner": 1,
+        "minggu": 13,
+        "catatan": "Dibangun pada modul transaksi DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "99": {
+        "on": true,
+        "owner": 2,
+        "minggu": 13,
+        "catatan": "Dibangun pada modul transaksi DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "100": {
+        "on": true,
+        "owner": 0,
+        "minggu": 15,
+        "catatan": "Dibangun pada modul transaksi DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "101": {
+        "on": true,
+        "owner": 1,
+        "minggu": 13,
+        "catatan": "Dibangun pada modul transaksi DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "102": {
+        "on": true,
+        "owner": 0,
+        "minggu": 14,
+        "catatan": ""
+      },
+      "103": {
+        "on": true,
+        "owner": 1,
+        "minggu": 13,
+        "catatan": ""
+      },
+      "104": {
+        "on": true,
+        "owner": 2,
+        "minggu": 14,
+        "catatan": "Dibangun pada modul laporan DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "105": {
+        "on": true,
+        "owner": 0,
+        "minggu": 13,
+        "catatan": ""
+      },
+      "106": {
+        "on": true,
+        "owner": 0,
+        "minggu": 13,
+        "catatan": "Dibangun pada modul laporan DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "107": {
+        "on": true,
+        "owner": 2,
+        "minggu": 14,
+        "catatan": ""
+      },
+      "108": {
+        "on": true,
+        "owner": 0,
+        "minggu": 12,
+        "catatan": ""
+      },
+      "109": {
+        "on": true,
+        "owner": 1,
+        "minggu": 15,
+        "catatan": "Dibangun pada modul audit DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "110": {
+        "on": true,
+        "owner": 1,
+        "minggu": 15,
+        "catatan": ""
+      },
+      "111": {
+        "on": true,
+        "owner": 2,
+        "minggu": 13,
+        "catatan": ""
+      },
+      "112": {
+        "on": true,
+        "owner": 2,
+        "minggu": 13,
+        "catatan": "Dibangun pada modul logika DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "113": {
+        "on": true,
+        "owner": 0,
+        "minggu": 14,
+        "catatan": "Dibangun pada modul logika DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "114": {
+        "on": true,
+        "owner": 1,
+        "minggu": 15,
+        "catatan": "Dibangun pada modul kinerja DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "115": {
+        "on": true,
+        "owner": 0,
+        "minggu": 14,
+        "catatan": ""
+      },
+      "117": {
+        "on": true,
+        "owner": 1,
+        "minggu": 16,
+        "catatan": ""
+      },
+      "118": {
+        "on": true,
+        "owner": 2,
+        "minggu": 10,
+        "catatan": ""
+      },
+      "119": {
+        "on": true,
+        "owner": 2,
+        "minggu": 12,
+        "catatan": "Dibangun pada modul ai DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "120": {
+        "on": true,
+        "owner": 0,
+        "minggu": 15,
+        "catatan": "Dibangun pada modul ai DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "121": {
+        "on": true,
+        "owner": 0,
+        "minggu": 14,
+        "catatan": ""
+      },
+      "122": {
+        "on": true,
+        "owner": 1,
+        "minggu": 14,
+        "catatan": "Dibangun pada modul ai DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "123": {
+        "on": true,
+        "owner": 2,
+        "minggu": 13,
+        "catatan": "Dibangun pada modul ai DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "124": {
+        "on": true,
+        "owner": 1,
+        "minggu": 13,
+        "catatan": ""
+      },
+      "125": {
+        "on": true,
+        "owner": 0,
+        "minggu": 12,
+        "catatan": "Dibangun pada modul ai DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "126": {
+        "on": true,
+        "owner": 1,
+        "minggu": 14,
+        "catatan": "Dibangun pada modul ai DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "127": {
+        "on": true,
+        "owner": 2,
+        "minggu": 15,
+        "catatan": "Dibangun pada modul ai DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "128": {
+        "on": true,
+        "owner": 0,
+        "minggu": 14,
+        "catatan": "Dibangun pada modul ai DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "129": {
+        "on": true,
+        "owner": 1,
+        "minggu": 11,
+        "catatan": "Dibangun pada modul api DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "130": {
+        "on": true,
+        "owner": 2,
+        "minggu": 12,
+        "catatan": "Dibangun pada modul api DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "131": {
+        "on": true,
+        "owner": 1,
+        "minggu": 14,
+        "catatan": ""
+      },
+      "132": {
+        "on": true,
+        "owner": 0,
+        "minggu": 15,
+        "catatan": "Dibangun pada modul api DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "133": {
+        "on": true,
+        "owner": 1,
+        "minggu": 12,
+        "catatan": "Dibangun pada modul api DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "134": {
+        "on": true,
+        "owner": 2,
+        "minggu": 12,
+        "catatan": ""
+      },
+      "135": {
+        "on": true,
+        "owner": 2,
+        "minggu": 14,
+        "catatan": "Dibangun pada modul api DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "136": {
+        "on": true,
+        "owner": 0,
+        "minggu": 12,
+        "catatan": "Dibangun pada modul api DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "137": {
+        "on": true,
+        "owner": 0,
+        "minggu": 15,
+        "catatan": ""
+      },
+      "138": {
+        "on": true,
+        "owner": 1,
+        "minggu": 15,
+        "catatan": ""
+      },
+      "139": {
+        "on": true,
+        "owner": 1,
+        "minggu": 15,
+        "catatan": "Dibangun pada modul api DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "140": {
+        "on": true,
+        "owner": 2,
+        "minggu": 10,
+        "catatan": ""
+      },
+      "141": {
+        "on": true,
+        "owner": 0,
+        "minggu": 10,
+        "catatan": ""
+      },
+      "142": {
+        "on": true,
+        "owner": 1,
+        "minggu": 10,
+        "catatan": ""
+      },
+      "143": {
+        "on": true,
+        "owner": 2,
+        "minggu": 12,
+        "catatan": "Dibangun pada modul keamanan DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "144": {
+        "on": true,
+        "owner": 2,
+        "minggu": 11,
+        "catatan": ""
+      },
+      "145": {
+        "on": true,
+        "owner": 2,
+        "minggu": 10,
+        "catatan": ""
+      },
+      "146": {
+        "on": true,
+        "owner": 0,
+        "minggu": 11,
+        "catatan": ""
+      },
+      "147": {
+        "on": true,
+        "owner": 0,
+        "minggu": 14,
+        "catatan": "Dibangun pada modul keamanan DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "148": {
+        "on": true,
+        "owner": 0,
+        "minggu": 15,
+        "catatan": ""
+      },
+      "149": {
+        "on": true,
+        "owner": 1,
+        "minggu": 14,
+        "catatan": ""
+      },
+      "150": {
+        "on": true,
+        "owner": 1,
+        "minggu": 15,
+        "catatan": "Dibangun pada modul keamanan DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "151": {
+        "on": true,
+        "owner": 2,
+        "minggu": 11,
+        "catatan": ""
+      },
+      "152": {
+        "on": true,
+        "owner": 1,
+        "minggu": 12,
+        "catatan": ""
+      },
+      "153": {
+        "on": true,
+        "owner": 0,
+        "minggu": 11,
+        "catatan": ""
+      },
+      "154": {
+        "on": true,
+        "owner": 1,
+        "minggu": 11,
+        "catatan": ""
+      },
+      "155": {
+        "on": true,
+        "owner": 2,
+        "minggu": 13,
+        "catatan": "Dibangun pada modul pengalaman DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "156": {
+        "on": true,
+        "owner": 2,
+        "minggu": 14,
+        "catatan": ""
+      },
+      "157": {
+        "on": true,
+        "owner": 0,
+        "minggu": 15,
+        "catatan": ""
+      },
+      "158": {
+        "on": true,
+        "owner": 0,
+        "minggu": 15,
+        "catatan": "Dibangun pada modul pengalaman DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "159": {
+        "on": true,
+        "owner": 1,
+        "minggu": 13,
+        "catatan": ""
+      },
+      "160": {
+        "on": true,
+        "owner": 2,
+        "minggu": 15,
+        "catatan": ""
+      },
+      "161": {
+        "on": true,
+        "owner": 0,
+        "minggu": 11,
+        "catatan": ""
+      },
+      "162": {
+        "on": true,
+        "owner": 1,
+        "minggu": 11,
+        "catatan": ""
+      },
+      "163": {
+        "on": true,
+        "owner": 1,
+        "minggu": 14,
+        "catatan": "Dibangun pada modul operasi DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "164": {
+        "on": true,
+        "owner": 2,
+        "minggu": 15,
+        "catatan": "Dibangun pada modul operasi DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "165": {
+        "on": true,
+        "owner": 0,
+        "minggu": 15,
+        "catatan": "Dibangun pada modul operasi DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "166": {
+        "on": true,
+        "owner": 2,
+        "minggu": 10,
+        "catatan": ""
+      },
+      "167": {
+        "on": true,
+        "owner": 2,
+        "minggu": 16,
+        "catatan": ""
+      },
+      "168": {
+        "on": true,
+        "owner": 0,
+        "minggu": 16,
+        "catatan": ""
+      },
+      "169": {
+        "on": true,
+        "owner": 0,
+        "minggu": 16,
+        "catatan": ""
+      },
+      "170": {
+        "on": true,
+        "owner": 1,
+        "minggu": 15,
+        "catatan": ""
+      },
+      "01": {
+        "on": true,
+        "owner": 1,
+        "minggu": 11,
+        "catatan": ""
+      },
+      "02": {
+        "on": true,
+        "owner": 1,
+        "minggu": 10,
+        "catatan": ""
+      },
+      "03": {
+        "on": true,
+        "owner": 2,
+        "minggu": 10,
+        "catatan": ""
+      },
+      "04": {
+        "on": true,
+        "owner": 2,
+        "minggu": 10,
+        "catatan": ""
+      },
+      "05": {
+        "on": true,
+        "owner": 0,
+        "minggu": 11,
+        "catatan": "Dibangun pada modul login DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "06": {
+        "on": true,
+        "owner": 1,
+        "minggu": 11,
+        "catatan": ""
+      },
+      "07": {
+        "on": true,
+        "owner": 1,
+        "minggu": 12,
+        "catatan": "Dibangun pada modul login DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      },
+      "08": {
+        "on": true,
+        "owner": 0,
+        "minggu": 11,
+        "catatan": ""
+      },
+      "09": {
+        "on": true,
+        "owner": 2,
+        "minggu": 13,
+        "catatan": "Dibangun pada modul login DriveX RentAll dengan validasi sisi server, skema MariaDB, dan pengujian terotomasi."
+      }
+    },
+    "timeline": {
+      "mulai": "2026-11-02",
+      "minggu": {
+        "10": {
+          "target": "Fondasi skema relasional MariaDB, migrasi versi awal, otentikasi dasar, dan perlindungan kueri berparameter selesai dijalankan.",
+          "risiko": "Risiko ketidakcocokan relasi antartabel di awal; dimitigasi dengan tinjauan ERD, normalisasi 3NF, dan pengujian migrasi berulang.",
+          "bukti": "Skrip migrasi berjalan dari nol dan diagram ERD serta kamus data terverifikasi lengkap.",
+          "kegiatan": [
+            {
+              "fitur": "28",
+              "pj": 2,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 28 (Normalisasi sampai bentuk normal ketiga dengan alasan) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 28 lulus verifikasi."
+            },
+            {
+              "fitur": "",
+              "pj": 1,
+              "uraian": "Melakukan integrasi antarmuka, tinjauan kode silang, dan verifikasi uji otomatis mingguan untuk seluruh pekerjaan minggu 10.",
+              "keluaran": "Laporan uji minggu 10 terdokumentasi."
+            },
+            {
+              "fitur": "",
+              "pj": 2,
+              "uraian": "Melakukan integrasi antarmuka, tinjauan kode silang, dan verifikasi uji otomatis mingguan untuk seluruh pekerjaan minggu 10.",
+              "keluaran": "Laporan uji minggu 10 terdokumentasi."
+            }
+          ]
+        },
+        "11": {
+          "target": "Autentikasi lanjutan, pengelolaan sesi, CSRF, upload berkas aman, dan kerangka API REST versi pertama berfungsi stabil.",
+          "risiko": "Risiko celah otentikasi dan kesalahan validasi tipe MIME berkas; dimitigasi lewat uji penetrasi lokal dan whitelist finfo.",
+          "bukti": "Pengujian masuk, lockout 5 kali gagal, token reset, dan uji payload SQLi berhasil lulus.",
+          "kegiatan": [
+            {
+              "fitur": "05",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 05 (Batas percobaan masuk gagal dan penguncian sementara) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 05 lulus verifikasi."
+            },
+            {
+              "fitur": "34",
+              "pj": 2,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 34 (Transaksi kepala dan rincian) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 34 lulus verifikasi."
+            },
+            {
+              "fitur": "83",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 83 (Masuk dengan Google) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 83 lulus verifikasi."
+            },
+            {
+              "fitur": "129",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 129 (API REST untuk entitas utama) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 129 lulus verifikasi."
+            }
+          ]
+        },
+        "12": {
+          "target": "Transaksi atomik penyewaan, mutasi stok, alur status, hak akses RBAC rekursif, dan trigger audit dasar berjalan.",
+          "risiko": "Risiko race condition pada stok dan bug trigger saat batch insert; dimitigasi dengan row lock FOR UPDATE.",
+          "bukti": "Prosedur sp_create_booking, rincian booking_items, dan catatan audit perubahan tampil di panel admin.",
+          "kegiatan": [
+            {
+              "fitur": "07",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 07 (Lupa kata sandi dengan token sekali pakai berbatas waktu) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 07 lulus verifikasi."
+            },
+            {
+              "fitur": "17",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 17 (Peran bertingkat dengan pewarisan hak) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 17 lulus verifikasi."
+            },
+            {
+              "fitur": "18",
+              "pj": 2,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 18 (Pembatasan data menurut kepemilikan atau unit kerja) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 18 lulus verifikasi."
+            },
+            {
+              "fitur": "32",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 32 (Riwayat versi data induk dengan nilai sebelumnya) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 32 lulus verifikasi."
+            },
+            {
+              "fitur": "33",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 33 (Impor data massal dengan validasi dan laporan kesalahan per baris) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 33 lulus verifikasi."
+            },
+            {
+              "fitur": "37",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 37 (Alur status dokumen dengan aturan perpindahan) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 37 lulus verifikasi."
+            },
+            {
+              "fitur": "55",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 55 (Trigger audit otomatis pada tabel penting) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 55 lulus verifikasi."
+            },
+            {
+              "fitur": "64",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 64 (Prosedur tersimpan di basis data (stored procedure) untuk proses utama) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 64 lulus verifikasi."
+            },
+            {
+              "fitur": "93",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 93 (Konversi satuan dan mata uang dengan tabel kurs berlaku) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 93 lulus verifikasi."
+            },
+            {
+              "fitur": "94",
+              "pj": 2,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 94 (Data bertingkat dengan kueri rekursif) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 94 lulus verifikasi."
+            },
+            {
+              "fitur": "119",
+              "pj": 2,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 119 (Asisten tanya jawab dengan konteks data pengguna) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 119 lulus verifikasi."
+            },
+            {
+              "fitur": "125",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 125 (Penyamaran data sensitif sebelum dikirim) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 125 lulus verifikasi."
+            },
+            {
+              "fitur": "130",
+              "pj": 2,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 130 (Kunci API per pengguna) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 130 lulus verifikasi."
+            },
+            {
+              "fitur": "133",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 133 (Surel keluar lewat antrean tabel) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 133 lulus verifikasi."
+            },
+            {
+              "fitur": "136",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 136 (Antrean pekerjaan latar) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 136 lulus verifikasi."
+            },
+            {
+              "fitur": "143",
+              "pj": 2,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 143 (Enkripsi kolom data pribadi) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 143 lulus verifikasi."
+            }
+          ]
+        },
+        "13": {
+          "target": "Fitur bisnis lanjutan meliputi persetujuan bertingkat SoD, webhook HMAC, laporan analitik, enkripsi PII, dan asisten AI awal.",
+          "risiko": "Risiko kegagalan integrasi webhook eksternal atau latensi kueri laporan; dimitigasi memakai antrean outbox dan SQL View.",
+          "bukti": "Faktur cetak, persetujuan bertingkat menolak pembuat sendiri, dan laporan antarperiode cocok hitungan manual.",
+          "kegiatan": [
+            {
+              "fitur": "09",
+              "pj": 2,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 09 (Pengelolaan sesi: tabel sesi, kedaluwarsa, keluar dari semua perangkat) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 09 lulus verifikasi."
+            },
+            {
+              "fitur": "19",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 19 (Akun basis data berlapis menurut peran (hak minimum)) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 19 lulus verifikasi."
+            },
+            {
+              "fitur": "38",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 38 (Persetujuan bertingkat berdasarkan nilai transaksi) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 38 lulus verifikasi."
+            },
+            {
+              "fitur": "41",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 41 (Pencegahan pengiriman ganda dengan kunci unik per permintaan (idempotensi)) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 41 lulus verifikasi."
+            },
+            {
+              "fitur": "65",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 65 (Parameter keluaran dan penanganan kesalahan terstruktur) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 65 lulus verifikasi."
+            },
+            {
+              "fitur": "86",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 86 (Penggabungan akun saat surel sudah terdaftar) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 86 lulus verifikasi."
+            },
+            {
+              "fitur": "112",
+              "pj": 2,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 112 (Transaksi bersarang dengan savepoint) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 112 lulus verifikasi."
+            },
+            {
+              "fitur": "40",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 40 (Proses atomik dengan pembatalan otomatis saat gagal) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 40 lulus verifikasi."
+            },
+            {
+              "fitur": "49",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 49 (Tabel silang per periode dan kategori) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 49 lulus verifikasi."
+            },
+            {
+              "fitur": "73",
+              "pj": 2,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 73 (Analisis EXPLAIN dan indeks dengan bukti sebelum dan sesudah) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 73 lulus verifikasi."
+            },
+            {
+              "fitur": "90",
+              "pj": 2,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 90 (Pemisahan data antarorganisasi (multi organisasi)) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 90 lulus verifikasi."
+            },
+            {
+              "fitur": "92",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 92 (Pemisahan tugas pada dokumen penting) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 92 lulus verifikasi."
+            },
+            {
+              "fitur": "95",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 95 (Penggabungan data ganda) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 95 lulus verifikasi."
+            },
+            {
+              "fitur": "98",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 98 (Simulasi pembayaran dengan penyedia pembayaran) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 98 lulus verifikasi."
+            },
+            {
+              "fitur": "99",
+              "pj": 2,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 99 (Retur dan pengembalian dana sebagian) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 99 lulus verifikasi."
+            },
+            {
+              "fitur": "101",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 101 (Penahanan stok sementara dengan batas waktu) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 101 lulus verifikasi."
+            },
+            {
+              "fitur": "106",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 106 (Analitik tren dengan fungsi jendela) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 106 lulus verifikasi."
+            },
+            {
+              "fitur": "123",
+              "pj": 2,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 123 (Pencarian makna (semantik) dengan vektor tersimpan) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 123 lulus verifikasi."
+            },
+            {
+              "fitur": "155",
+              "pj": 2,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 155 (Pengelolaan berkas dengan versi dan kuota) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 155 lulus verifikasi."
+            }
+          ]
+        },
+        "14": {
+          "target": "Pembangkitan data uji 50 ribu baris, optimasi indeks EXPLAIN, partisi tabel, rantai hash audit, dan evaluasi AI selesai.",
+          "risiko": "Risiko kueri lambat pada 50 ribu baris dan pruning partisi tidak aktif; dimitigasi dengan RANGE COLUMNS dan analisis EXPLAIN.",
+          "bukti": "Hasil EXPLAIN membuktikan penurunan waktu scan dan evaluasi 20 kasus uji AI mencapai skor minimal.",
+          "kegiatan": [
+            {
+              "fitur": "10",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 10 (Verifikasi dua langkah dengan kode sekali pakai) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 10 lulus verifikasi."
+            },
+            {
+              "fitur": "21",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 21 (Pemberian hak sementara dengan tanggal berakhir) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 21 lulus verifikasi."
+            },
+            {
+              "fitur": "39",
+              "pj": 2,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 39 (Pembatalan yang membalik stok atau saldo) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 39 lulus verifikasi."
+            },
+            {
+              "fitur": "48",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 48 (Laporan perbandingan antarperiode) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 48 lulus verifikasi."
+            },
+            {
+              "fitur": "66",
+              "pj": 2,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 66 (Trigger validasi dan penjaga stok) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 66 lulus verifikasi."
+            },
+            {
+              "fitur": "69",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 69 (Prosedur batch dengan kursor) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 69 lulus verifikasi."
+            },
+            {
+              "fitur": "77",
+              "pj": 2,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 77 (Pengujian dua sesi serentak (konkurensi)) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 77 lulus verifikasi."
+            },
+            {
+              "fitur": "104",
+              "pj": 2,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 104 (Laporan terjadwal dikirim lewat surel) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 104 lulus verifikasi."
+            },
+            {
+              "fitur": "113",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 113 (Prosedur anonimisasi dan penghapusan data pribadi) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 113 lulus verifikasi."
+            },
+            {
+              "fitur": "126",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 126 (Persetujuan manusia untuk keluaran berisiko) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 126 lulus verifikasi."
+            },
+            {
+              "fitur": "128",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 128 (Pemanggilan fungsi terdaftar oleh asisten) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 128 lulus verifikasi."
+            },
+            {
+              "fitur": "147",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 147 (Pemeriksaan kerentanan mandiri dan perbaikan) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 147 lulus verifikasi."
+            },
+            {
+              "fitur": "163",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 163 (Uji otomatis prosedur dan fungsi basis data) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 163 lulus verifikasi."
+            },
+            {
+              "fitur": "75",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 75 (Backup terjadwal dan restore yang terbukti) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 75 lulus verifikasi."
+            },
+            {
+              "fitur": "122",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 122 (Pelabelan otomatis dengan koreksi manusia) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 122 lulus verifikasi."
+            },
+            {
+              "fitur": "135",
+              "pj": 2,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 135 (Impor data dari API luar terjadwal) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 135 lulus verifikasi."
+            }
+          ]
+        },
+        "15": {
+          "target": "Uji konkurensi dua sesi, simulasi backup dan restore ke basis data baru, uji kontrak API, dan tinjauan kode silang selesai.",
+          "risiko": "Risiko kegagalan pemulihan rutin atau ketidakkonsistenan data hasil restore; dimitigasi dengan skrip verifikasi jumlah baris.",
+          "bukti": "Skrip run_all.php lulus penuh dan simulasi restore menghasilkan jumlah tabel serta baris yang identik.",
+          "kegiatan": [
+            {
+              "fitur": "44",
+              "pj": 2,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 44 (Penutupan periode: data periode terkunci tidak bisa diubah) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 44 lulus verifikasi."
+            },
+            {
+              "fitur": "50",
+              "pj": 2,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 50 (Tabel ringkasan yang diperbarui terjadwal untuk laporan cepat) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 50 lulus verifikasi."
+            },
+            {
+              "fitur": "58",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 58 (Log yang tidak bisa diubah: akun aplikasi hanya boleh menambah) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 58 lulus verifikasi."
+            },
+            {
+              "fitur": "60",
+              "pj": 2,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 60 (Deteksi aktivitas mencurigakan) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 60 lulus verifikasi."
+            },
+            {
+              "fitur": "68",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 68 (Event terjadwal untuk rekap harian) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 68 lulus verifikasi."
+            },
+            {
+              "fitur": "76",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 76 (Pemulihan ke titik waktu tertentu dengan catatan perubahan biner) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 76 lulus verifikasi."
+            },
+            {
+              "fitur": "100",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 100 (Transaksi berulang terjadwal) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 100 lulus verifikasi."
+            },
+            {
+              "fitur": "109",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 109 (Rantai hash pada log untuk membuktikan keutuhan) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 109 lulus verifikasi."
+            },
+            {
+              "fitur": "114",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 114 (Partisi tabel besar) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 114 lulus verifikasi."
+            },
+            {
+              "fitur": "127",
+              "pj": 2,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 127 (Evaluasi mutu jawaban dengan kumpulan uji) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 127 lulus verifikasi."
+            },
+            {
+              "fitur": "139",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 139 (Versi API tanpa merusak klien lama) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 139 lulus verifikasi."
+            },
+            {
+              "fitur": "150",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 150 (Rotasi kunci enkripsi) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 150 lulus verifikasi."
+            },
+            {
+              "fitur": "164",
+              "pj": 2,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 164 (Uji otomatis alur utama web) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 164 lulus verifikasi."
+            },
+            {
+              "fitur": "165",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 165 (Satu perintah untuk seluruh uji) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 165 lulus verifikasi."
+            },
+            {
+              "fitur": "120",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 120 (Pertanyaan bahasa sehari-hari diubah menjadi kueri aman) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 120 lulus verifikasi."
+            },
+            {
+              "fitur": "132",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 132 (Webhook keluar bertanda tangan dengan percobaan ulang) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 132 lulus verifikasi."
+            },
+            {
+              "fitur": "158",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji penerimaan Fitur 158 (Antarmuka dua bahasa dengan teks di basis data) pada basis data serta antarmuka web.",
+              "keluaran": "Kode dan uji Fitur 158 lulus verifikasi."
+            }
+          ]
+        },
+        "16": {
+          "target": "Finalisasi dokumentasi pengguna, skrip demonstrasi akhir, latihan presentasi seluruh anggota, serta simulasi gagal dan pemulihan sistem.",
+          "risiko": "Risiko kendala teknis saat demonstrasi langsung di depan dosen; dimitigasi dengan latihan berulang dan cadangan skrip uji.",
+          "bukti": "Seluruh skenario demonstrasi berjalan tepat waktu dan semua butir uji penerimaan siap diverifikasi.",
+          "kegiatan": [
+            {
+              "fitur": "",
+              "pj": 0,
+              "uraian": "Melakukan integrasi antarmuka, tinjauan kode silang, dan verifikasi uji otomatis mingguan untuk seluruh pekerjaan minggu 16.",
+              "keluaran": "Laporan uji minggu 16 terdokumentasi."
+            },
+            {
+              "fitur": "",
+              "pj": 1,
+              "uraian": "Melakukan integrasi antarmuka, tinjauan kode silang, dan verifikasi uji otomatis mingguan untuk seluruh pekerjaan minggu 16.",
+              "keluaran": "Laporan uji minggu 16 terdokumentasi."
+            }
+          ]
+        }
+      }
+    },
+    "unggulan": {
+      "fitur": "40",
+      "deskripsi": "Transaksi penyewaan atomik melalui stored procedure sp_create_booking yang menggabungkan penguncian baris FOR UPDATE, kunci idempotensi, savepoint parsial, mutasi stok, persetujuan bertingkat SoD, dan outbox email serta dibuktikan dengan uji konkurensi dua sesi serentak."
+    },
+    "deklarasi": true
+  },
+  "activeTab": "rekap"
+}

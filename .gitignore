@@ -1,0 +1,9 @@
+.env
+.env.local
+.env.*.local
+storage/keys/
+storage/uploads/
+storage/backups/*.sql
+storage/logs/
+vendor/
+*.log
